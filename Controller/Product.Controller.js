@@ -1,0 +1,4 @@
+const { Product } = require("../Model");
+const createCrudController = require("./Base.Controller");
+
+module.exports = createCrudController(Product, "Product");
