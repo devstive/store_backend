@@ -3,6 +3,7 @@ const Address = require("./Address.Model");
 const Product = require("./Product.Model");
 const ProductVariant = require("./ProductVariant.Model");
 const ProductImage = require("./ProductImage.Model");
+const ProductVideo = require("./ProductVideo.Model");
 const Category = require("./Category.Model");
 const Brand = require("./Brand.Model");
 const Collection = require("./Collection.Model");
@@ -128,28 +129,32 @@ OrderItem.belongsTo(User, {
   as: "supplier",
 });
 
-User.hasMany(Inventory, {
-  foreignKey: "supplierId",
-  as: "supplierInventory",
-});
+// Inventory supplier relation removed
+// Supplier information can be accessed through Product.
 
-Inventory.belongsTo(User, {
-  foreignKey: "supplierId",
-  as: "supplier",
-});
 // ================================
 // ADDRESS RELATIONS
 // ================================
 
-Address.hasMany(Order, { foreignKey: "addressId" });
-Order.belongsTo(Address, { foreignKey: "addressId" });
+Address.hasMany(Order, {
+  foreignKey: "addressId",
+});
+
+Order.belongsTo(Address, {
+  foreignKey: "addressId",
+});
 
 // ================================
 // CATEGORY RELATIONS
 // ================================
 
-Category.hasMany(Product, { foreignKey: "categoryId" });
-Product.belongsTo(Category, { foreignKey: "categoryId" });
+Category.hasMany(Product, {
+  foreignKey: "categoryId",
+});
+
+Product.belongsTo(Category, {
+  foreignKey: "categoryId",
+});
 
 Category.hasMany(Category, {
   foreignKey: "parentId",
@@ -165,109 +170,192 @@ Category.belongsTo(Category, {
 // BRAND RELATIONS
 // ================================
 
-Brand.hasMany(Product, { foreignKey: "brandId" });
-Product.belongsTo(Brand, { foreignKey: "brandId" });
+Brand.hasMany(Product, {
+  foreignKey: "brandId",
+});
+
+Product.belongsTo(Brand, {
+  foreignKey: "brandId",
+});
 
 // ================================
 // COLLECTION RELATIONS
 // ================================
 
-Collection.hasMany(Product, { foreignKey: "collectionId" });
-Product.belongsTo(Collection, { foreignKey: "collectionId" });
+Collection.hasMany(Product, {
+  foreignKey: "collectionId",
+});
 
-// ================================
-// PRODUCT RELATIONS
-// ================================
+Product.belongsTo(Collection, {
+  foreignKey: "collectionId",
+});
 
-Product.hasMany(ProductVariant, { foreignKey: "productId" });
-ProductVariant.belongsTo(Product, { foreignKey: "productId" });
 
-Product.hasMany(ProductImage, { foreignKey: "productId" });
-ProductImage.belongsTo(Product, { foreignKey: "productId" });
 
-ProductVariant.hasMany(ProductImage, { foreignKey: "variantId" });
-ProductImage.belongsTo(ProductVariant, { foreignKey: "variantId" });
+Product.hasMany(ProductVariant, {
+  foreignKey: "productId",
+});
 
-Product.hasMany(Inventory, { foreignKey: "productId" });
-Inventory.belongsTo(Product, { foreignKey: "productId" });
+ProductVariant.belongsTo(Product, {
+  foreignKey: "productId",
+});
 
-ProductVariant.hasMany(Inventory, { foreignKey: "variantId" });
-Inventory.belongsTo(ProductVariant, { foreignKey: "variantId" });
+Product.hasMany(ProductImage, {
+  foreignKey: "productId",
+});
 
-// ================================
-// CART RELATIONS
-// ================================
+ProductImage.belongsTo(Product, {
+  foreignKey: "productId",
+});
 
-Cart.hasMany(CartItem, { foreignKey: "cartId" });
-CartItem.belongsTo(Cart, { foreignKey: "cartId" });
+ProductVariant.hasMany(ProductImage, {
+  foreignKey: "variantId",
+});
 
-Product.hasMany(CartItem, { foreignKey: "productId" });
-CartItem.belongsTo(Product, { foreignKey: "productId" });
+ProductImage.belongsTo(ProductVariant, {
+  foreignKey: "variantId",
+});
 
-ProductVariant.hasMany(CartItem, { foreignKey: "variantId" });
-CartItem.belongsTo(ProductVariant, { foreignKey: "variantId" });
 
-// ================================
-// WISHLIST RELATIONS
-// ================================
+Product.hasMany(Inventory, {
+  foreignKey: "productId",
+});
 
-Product.hasMany(Wishlist, { foreignKey: "productId" });
-Wishlist.belongsTo(Product, { foreignKey: "productId" });
+Inventory.belongsTo(Product, {
+  foreignKey: "productId",
+});
 
-// ================================
-// COUPON RELATIONS
-// ================================
+ProductVariant.hasMany(Inventory, {
+  foreignKey: "variantId",
+});
 
-Coupon.hasMany(Order, { foreignKey: "couponId" });
-Order.belongsTo(Coupon, { foreignKey: "couponId" });
+Inventory.belongsTo(ProductVariant, {
+  foreignKey: "variantId",
+});
 
-// ================================
-// ORDER RELATIONS
-// ================================
+Product.hasMany(ProductVideo, {
+  foreignKey: "productId",
+});
 
-Order.hasMany(OrderItem, { foreignKey: "orderId" });
-OrderItem.belongsTo(Order, { foreignKey: "orderId" });
+ProductVideo.belongsTo(Product, {
+  foreignKey: "productId",
+});
 
-Product.hasMany(OrderItem, { foreignKey: "productId" });
-OrderItem.belongsTo(Product, { foreignKey: "productId" });
+ProductVariant.hasMany(ProductVideo, {
+  foreignKey: "variantId",
+});
 
-ProductVariant.hasMany(OrderItem, { foreignKey: "variantId" });
-OrderItem.belongsTo(ProductVariant, { foreignKey: "variantId" });
+ProductVideo.belongsTo(ProductVariant, {
+  foreignKey: "variantId",
+});
 
-// ================================
-// PAYMENT RELATIONS
-// ================================
 
-Order.hasMany(Payment, { foreignKey: "orderId" });
-Payment.belongsTo(Order, { foreignKey: "orderId" });
+Cart.hasMany(CartItem, {
+  foreignKey: "cartId",
+});
 
-// ================================
-// SHIPPING RELATIONS
-// ================================
+CartItem.belongsTo(Cart, {
+  foreignKey: "cartId",
+});
 
-Order.hasMany(Shipping, { foreignKey: "orderId" });
-Shipping.belongsTo(Order, { foreignKey: "orderId" });
+Product.hasMany(CartItem, {
+  foreignKey: "productId",
+});
 
-// ================================
-// REVIEW RELATIONS
-// ================================
+CartItem.belongsTo(Product, {
+  foreignKey: "productId",
+});
 
-Product.hasMany(Review, { foreignKey: "productId" });
-Review.belongsTo(Product, { foreignKey: "productId" });
+ProductVariant.hasMany(CartItem, {
+  foreignKey: "variantId",
+});
 
-// ================================
-// RETURN RELATIONS
-// ================================
+CartItem.belongsTo(ProductVariant, {
+  foreignKey: "variantId",
+});
 
-Order.hasMany(Return, { foreignKey: "orderId" });
-Return.belongsTo(Order, { foreignKey: "orderId" });
 
-OrderItem.hasMany(Return, { foreignKey: "orderItemId" });
-Return.belongsTo(OrderItem, { foreignKey: "orderItemId" });
+Product.hasMany(Wishlist, {
+  foreignKey: "productId",
+});
 
-// ================================
-// EXPORT ALL MODELS
-// ================================
+Wishlist.belongsTo(Product, {
+  foreignKey: "productId",
+});
+
+Coupon.hasMany(Order, {
+  foreignKey: "couponId",
+});
+
+Order.belongsTo(Coupon, {
+  foreignKey: "couponId",
+});
+
+Order.hasMany(OrderItem, {
+  foreignKey: "orderId",
+});
+
+OrderItem.belongsTo(Order, {
+  foreignKey: "orderId",
+});
+
+Product.hasMany(OrderItem, {
+  foreignKey: "productId",
+});
+
+OrderItem.belongsTo(Product, {
+  foreignKey: "productId",
+});
+
+ProductVariant.hasMany(OrderItem, {
+  foreignKey: "variantId",
+});
+
+OrderItem.belongsTo(ProductVariant, {
+  foreignKey: "variantId",
+});
+
+
+Order.hasMany(Payment, {
+  foreignKey: "orderId",
+});
+
+Payment.belongsTo(Order, {
+  foreignKey: "orderId",
+});
+
+Order.hasMany(Shipping, {
+  foreignKey: "orderId",
+});
+
+Shipping.belongsTo(Order, {
+  foreignKey: "orderId",
+});
+
+Product.hasMany(Review, {
+  foreignKey: "productId",
+});
+
+Review.belongsTo(Product, {
+  foreignKey: "productId",
+});
+
+Order.hasMany(Return, {
+  foreignKey: "orderId",
+});
+
+Return.belongsTo(Order, {
+  foreignKey: "orderId",
+});
+
+OrderItem.hasMany(Return, {
+  foreignKey: "orderItemId",
+});
+
+Return.belongsTo(OrderItem, {
+  foreignKey: "orderItemId",
+});
+
 
 module.exports = {
   User,
@@ -275,6 +363,7 @@ module.exports = {
   Product,
   ProductVariant,
   ProductImage,
+  ProductVideo,
   Category,
   Brand,
   Collection,
@@ -292,3 +381,4 @@ module.exports = {
   Notification,
   PasswordResetOTP,
 };
+

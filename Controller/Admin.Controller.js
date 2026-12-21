@@ -1,12 +1,12 @@
-const { Op, literal } = require("sequelize");
-const { User, Product, Order } = require("../Model");
 
+const { Op, literal } = require("sequelize");
+const { User, Product, Order, Payment } = require("../Model");
 
 const getDashboard = async (req, res, next) => {
   try {
     const currentYear = new Date().getFullYear();
-
     const startDate = new Date(currentYear, 0, 1);
+    const endDate = new Date(currentYear + 1, 0, 1);
 
     const [
       totalUsers,
@@ -21,7 +21,6 @@ const getDashboard = async (req, res, next) => {
       salesResult,
       monthlySales
     ] = await Promise.all([
-
       User.count(),
 
       Product.count(),
@@ -60,21 +59,28 @@ const getDashboard = async (req, res, next) => {
           "createdAt",
           "userId"
         ],
+
+        include: [
+          {
+            model: User,
+            as: "user",
+            attributes: ["id", "fullName", "email"]
+          }
+        ],
+
         order: [["createdAt", "DESC"]],
         limit: 5
       }),
 
-      // Total Sales (excluding cancelled orders)
-      Order.sum("finalAmount", {
+      // Total Sales: Paid Payments Only
+      Payment.sum("amount", {
         where: {
-          status: {
-            [Op.ne]: "cancelled"
-          }
+          status: "paid"
         }
       }),
 
-      // Monthly Sales
-      Order.findAll({
+      // Monthly Sales: Paid Payments Only
+      Payment.findAll({
         attributes: [
           [
             literal(
@@ -84,37 +90,68 @@ const getDashboard = async (req, res, next) => {
           ],
           [
             literal(
-              'SUM("Order"."final_amount")'
+              'COALESCE(SUM("Payment"."amount"), 0)'
             ),
             "totalSales"
           ]
         ],
+
         where: {
-          status: {
-            [Op.ne]: "cancelled"
-          },
-          createdAt: {
-            [Op.gte]: startDate
-          }
+          status: "paid"
         },
+
+        include: [
+          {
+            model: Order,
+            attributes: [],
+            required: true,
+            where: {
+              createdAt: {
+                [Op.gte]: startDate,
+                [Op.lt]: endDate
+              }
+            }
+          }
+        ],
+
         group: [
           literal(
             'EXTRACT(MONTH FROM "Order"."created_at")'
           )
         ],
+
         order: [
           [literal("month"), "ASC"]
         ],
+
         raw: true
       })
-
     ]);
 
-    res.status(200).json({
+    // Monthly Sales Map
+    const salesMap = new Map(
+      monthlySales.map((item) => [
+        Number(item.month),
+        Number(item.totalSales || 0)
+      ])
+    );
+
+    // Return all 12 months
+    const completeMonthlySales = Array.from(
+      { length: 12 },
+      (_, index) => ({
+        month: index + 1,
+        totalSales: salesMap.get(index + 1) || 0
+      })
+    );
+
+    return res.status(200).json({
       success: true,
       message: "Admin dashboard data fetched successfully",
 
       data: {
+        year: currentYear,
+
         statistics: {
           totalUsers,
           totalProducts,
@@ -132,10 +169,7 @@ const getDashboard = async (req, res, next) => {
 
         recentOrders,
 
-        monthlySales: monthlySales.map((item) => ({
-          month: Number(item.month),
-          totalSales: Number(item.totalSales)
-        }))
+        monthlySales: completeMonthlySales
       }
     });
 
@@ -145,17 +179,21 @@ const getDashboard = async (req, res, next) => {
 };
 
 
+// Get All Users
 const getAllUsers = async (req, res, next) => {
   try {
-    const page = Math.max(
-      1,
-      Number(req.query.page) || 1
-    );
+    const requestedPage = Number(req.query.page);
+    const requestedLimit = Number(req.query.limit);
 
-    const limit = Math.min(
-      100,
-      Math.max(1, Number(req.query.limit) || 10)
-    );
+    const page =
+      Number.isInteger(requestedPage) && requestedPage > 0
+        ? requestedPage
+        : 1;
+
+    const limit =
+      Number.isInteger(requestedLimit) && requestedLimit > 0
+        ? Math.min(requestedLimit, 100)
+        : 10;
 
     const offset = (page - 1) * limit;
 
@@ -163,15 +201,18 @@ const getAllUsers = async (req, res, next) => {
       attributes: {
         exclude: ["password"]
       },
+
       limit,
       offset,
+
       order: [["createdAt", "DESC"]]
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Users fetched successfully",
       data: rows,
+
       pagination: {
         totalUsers: count,
         currentPage: page,
@@ -186,6 +227,7 @@ const getAllUsers = async (req, res, next) => {
 };
 
 
+// Get Single User
 const getSingleUser = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -203,7 +245,7 @@ const getSingleUser = async (req, res, next) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "User fetched successfully",
       data: user
@@ -215,7 +257,7 @@ const getSingleUser = async (req, res, next) => {
 };
 
 
-
+// Update User Status
 const updateUserStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -237,7 +279,6 @@ const updateUserStatus = async (req, res, next) => {
       });
     }
 
-    // Prevent admin from blocking own account
     if (String(user.id) === String(req.user.id)) {
       return res.status(403).json({
         success: false,
@@ -245,7 +286,6 @@ const updateUserStatus = async (req, res, next) => {
       });
     }
 
-    // Protect admin accounts
     if (user.role === "admin") {
       return res.status(403).json({
         success: false,
@@ -258,7 +298,7 @@ const updateUserStatus = async (req, res, next) => {
       isActive: status === "active"
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: `User ${status} successfully`,
 
@@ -277,11 +317,14 @@ const updateUserStatus = async (req, res, next) => {
   }
 };
 
+
 module.exports = {
   getDashboard,
   getAllUsers,
   getSingleUser,
   updateUserStatus
 };
+
+
 
 

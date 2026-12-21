@@ -2,50 +2,59 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 
-// Upload directory
-const uploadDir = path.join(
-  __dirname,"..","Uploads","products");
+const uploadRoot = path.join(__dirname, "..", "uploads");
 
-// Create folder if it doesn't exist
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-// Storage configuration
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
+    const isImage = file.mimetype.startsWith("image/");
+    const isVideo = file.mimetype.startsWith("video/");
+
+    const folder = isImage ? "products/images" : "products/videos";
+    const uploadDir = path.join(uploadRoot, folder);
+
+    fs.mkdirSync(uploadDir, { recursive: true });
     cb(null, uploadDir);
   },
 
   filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
     const uniqueName =
-      Date.now() +
-      "-" +
-      Math.round(Math.random() * 1e9) +
-      path.extname(file.originalname);
+      Date.now() + "-" + Math.round(Math.random() * 1e9) + ext;
 
     cb(null, uniqueName);
   },
 });
 
-// File validation
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = ["image/jpeg","image/png","image/webp",];
+  const allowedImages = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ];
 
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error("Only JPG, PNG and WEBP images are allowed!"));
+  const allowedVideos = [
+    "video/mp4",
+    "video/webm",
+  ];
+
+  if (
+    allowedImages.includes(file.mimetype) ||
+    allowedVideos.includes(file.mimetype)
+  ) {
+    return cb(null, true);
   }
+
+  cb(new Error("Only JPG, PNG, WEBP images and MP4, WEBM videos are allowed."));
 };
 
-// Multer configuration
 const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024,
+    fileSize: 50 * 1024 * 1024,
+    files: 6,
   },
 });
 
 module.exports = upload;
+
