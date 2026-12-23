@@ -44,6 +44,7 @@ const Address = sequelize.define(
   {
     timestamps: true,
     tableName: "Addresses",
+    underscored: true,
   }
 );
 

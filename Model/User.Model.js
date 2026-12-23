@@ -61,6 +61,7 @@ const User = sequelize.define(
   {
     timestamps: true,
     tableName: "Users",
+      underscored: true,
   }
 );
 

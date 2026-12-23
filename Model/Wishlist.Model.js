@@ -1,4 +1,3 @@
-
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../Config/database");
 
@@ -10,22 +9,19 @@ const Wishlist = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
-
     userId: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      field: "user_id",
     },
-
     productId: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      field: "product_id",
     },
   },
   {
     tableName: "wishlists",
     timestamps: true,
+    underscored: true,
     indexes: [
       {
         unique: true,

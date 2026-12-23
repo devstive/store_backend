@@ -7,7 +7,11 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
     "test:all": "npm test auth.test.js ",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js" ,
+     "db:migrate": "sequelize-cli db:migrate",
+  "db:migrate:status": "sequelize-cli db:migrate:status",
+  "db:migrate:undo": "sequelize-cli db:migrate:undo",
+  "db:seed": "sequelize-cli db:seed:all"
   },
   "keywords": [],
   "type": "commonjs",
@@ -32,6 +36,7 @@
   },
   "devDependencies": {
     "express-validator": "^7.3.2",
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "sequelize-cli": "^6.6.5"
   }
 }

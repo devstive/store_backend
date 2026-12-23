@@ -1,5 +1,6 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../Config/database");
+
 const Product = sequelize.define(
   "Product",
   {
@@ -76,3 +77,4 @@ const Product = sequelize.define(
 );
 
 module.exports = Product;
+

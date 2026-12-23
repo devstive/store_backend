@@ -1,6 +1,5 @@
 require("dotenv").config();
-
-const { sequelize, connectDatabase } = require("./Config/database");
+const { connectDatabase } = require("./Config/database");
 const app = require("./app");
 
 // Load models and associations
@@ -14,11 +13,6 @@ const startServer = async () => {
 
     console.log("Database connected successfully");
 
-    // Check database tables without changing their structure
-    await sequelize.sync({ alter: false });
-
-    console.log("Database synchronized successfully");
-
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
       console.log(`API URL: http://localhost:${PORT}/api/v1`);
@@ -31,3 +25,4 @@ const startServer = async () => {
 };
 
 startServer();
+

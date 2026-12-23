@@ -1,7 +1,8 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../Config/database");
 
-const Order = sequelize.define("Order",
+const Order = sequelize.define(
+  "Order",
   {
     id: {
       type: DataTypes.INTEGER,
@@ -14,8 +15,15 @@ const Order = sequelize.define("Order",
       allowNull: false,
     },
 
-    addressId: DataTypes.INTEGER,
-    couponId: DataTypes.INTEGER,
+    addressId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+
+    couponId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
 
     orderNumber: {
       type: DataTypes.STRING,
@@ -40,19 +48,24 @@ const Order = sequelize.define("Order",
 
     status: {
       type: DataTypes.ENUM(
-        "pending","confirmed",
-        "processing","shipped","delivered","cancelled"
+        "pending",
+        "confirmed",
+        "processing",
+        "shipped",
+        "delivered",
+        "cancelled"
       ),
       defaultValue: "pending",
     },
   },
   {
     timestamps: true,
+    tableName: "orders",
+    underscored: true,
 
     hooks: {
       beforeCreate: async (order) => {
         if (!order.orderNumber) {
-          // Temporary unique identifier based on UUID
           const uniquePart = require("crypto")
             .randomUUID()
             .replace(/-/g, "")
@@ -68,3 +81,4 @@ const Order = sequelize.define("Order",
 );
 
 module.exports = Order;
+

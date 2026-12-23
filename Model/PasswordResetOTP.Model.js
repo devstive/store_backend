@@ -22,7 +22,7 @@ const PasswordResetOTP = sequelize.define(
     },
 
     otpHash: {
-      type: DataTypes.STRING,
+      type: DataTypes.STRING(255),
       allowNull: false,
     },
 
@@ -45,8 +45,10 @@ const PasswordResetOTP = sequelize.define(
   },
   {
     timestamps: true,
+    underscored: true,
     tableName: "PasswordResetOTPs",
   }
 );
 
 module.exports = PasswordResetOTP;
+
