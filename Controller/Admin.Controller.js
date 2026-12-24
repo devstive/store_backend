@@ -1,6 +1,14 @@
-
 const { Op, literal } = require("sequelize");
-const { User, Product, Order, Payment } = require("../Model");
+
+const {
+  User,
+  Product,
+  Order,
+  Payment,
+  Inventory,
+  Return,
+  Notification,
+} = require("../Model");
 
 // ======================================
 // ADMIN DASHBOARD
@@ -12,6 +20,10 @@ const getDashboard = async (req, res, next) => {
 
     const startDate = new Date(currentYear, 0, 1);
     const endDate = new Date(currentYear + 1, 0, 1);
+
+    const lowStockCondition = literal(
+      '"Inventory"."quantity" <= "Inventory"."low_stock_limit"'
+    );
 
     const [
       totalUsers,
@@ -25,6 +37,10 @@ const getDashboard = async (req, res, next) => {
       totalSales,
       monthlySales,
       recentOrders,
+      lowStockItems,
+      totalReturns,
+      pendingReturns,
+      unreadNotifications,
     ] = await Promise.all([
       User.count(),
 
@@ -54,12 +70,10 @@ const getDashboard = async (req, res, next) => {
 
       // Total Sales: Paid Payments Only
       Payment.sum("amount", {
-        where: {
-          status: "paid",
-        },
+        where: { status: "paid" },
       }),
 
-      // Monthly Sales: Actual Payment Date
+      // Monthly Sales
       Payment.findAll({
         attributes: [
           [
@@ -107,8 +121,38 @@ const getDashboard = async (req, res, next) => {
         order: [["createdAt", "DESC"]],
         limit: 5,
       }),
+
+      // Low Stock Products
+      Inventory.findAll({
+        where: lowStockCondition,
+
+        attributes: [
+          "id",
+          "productId",
+          "variantId",
+          "quantity",
+          "lowStockLimit",
+        ],
+
+        order: [["quantity", "ASC"]],
+        limit: 10,
+      }),
+
+      // Total Returns
+      Return.count(),
+
+      // Pending Returns
+      Return.count({
+        where: { status: "requested" },
+      }),
+
+      // Unread Notifications
+      Notification.count({
+        where: { isRead: false },
+      }),
     ]);
 
+    // Monthly Sales Formatting
     const salesMap = new Map(
       monthlySales.map((item) => [
         Number(item.month),
@@ -143,7 +187,20 @@ const getDashboard = async (req, res, next) => {
         cancelled: cancelledOrders,
       },
 
+      inventoryStatistics: {
+        lowStockCount: lowStockItems.length,
+        lowStockItems,
+      },
+
+      returnStatistics: {
+        totalReturns,
+        pendingReturns,
+      },
+
+      unreadNotifications,
+
       recentOrders,
+
       monthlySales: completeMonthlySales,
     });
   } catch (error) {
@@ -256,7 +313,6 @@ const updateUserStatus = async (req, res, next) => {
       });
     }
 
-    // Admin cannot change their own status
     if (Number(req.user.id) === Number(user.id)) {
       return res.status(403).json({
         success: false,
@@ -264,7 +320,6 @@ const updateUserStatus = async (req, res, next) => {
       });
     }
 
-    // Protect admin accounts
     if (user.role === "admin") {
       return res.status(403).json({
         success: false,
@@ -305,9 +360,3 @@ module.exports = {
   getSingleUser,
   updateUserStatus,
 };
-
-
-
-
-
-
