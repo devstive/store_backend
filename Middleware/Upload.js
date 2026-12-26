@@ -7,9 +7,10 @@ const uploadRoot = path.join(__dirname, "..", "uploads");
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     const isImage = file.mimetype.startsWith("image/");
-    const isVideo = file.mimetype.startsWith("video/");
+    const folder = isImage
+      ? "products/images"
+      : "products/videos";
 
-    const folder = isImage ? "products/images" : "products/videos";
     const uploadDir = path.join(uploadRoot, folder);
 
     fs.mkdirSync(uploadDir, { recursive: true });
@@ -44,17 +45,20 @@ const fileFilter = (req, file, cb) => {
     return cb(null, true);
   }
 
-  cb(new Error("Only JPG, PNG, WEBP images and MP4, WEBM videos are allowed."));
+  cb(
+    new Error(
+      "Only JPG, PNG, WEBP images and MP4, WEBM videos are allowed."
+    )
+  );
 };
 
 const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 50 * 1024 * 1024,
-    files: 6,
+    fileSize: 100 * 1024 * 1024,
+    files: 30,
   },
 });
 
 module.exports = upload;
-

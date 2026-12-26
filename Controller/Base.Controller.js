@@ -39,21 +39,29 @@ const createCrudController = (Model, resourceName) => {
     };
 
     // CREATE
-    const create = async (req, res, next) => {
-        try {
-            const data = await Model.create(req.body);
+ const create = async (req, res, next) => {
+    try {
+        console.log("PRODUCT REQUEST BODY:", req.body);
 
-            return res.status(201).json({
-                success: true,
-                message: `${resourceName} created successfully`,
-                data
+        if (!req.body) {
+            return res.status(400).json({
+                success: false,
+                message: "Product data is missing"
             });
-
-        } catch (error) {
-            next(error);
         }
-    };
 
+        const data = await Model.create(req.body);
+
+        return res.status(201).json({
+            success: true,
+            message: `${resourceName} created successfully`,
+            data
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
     // UPDATE
     const update = async (req, res, next) => {
         try {

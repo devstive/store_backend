@@ -1,10 +1,12 @@
-const { Product, ProductImage, ProductVideo } = require("../Model");
 
-// Check whether user can manage this product
+const {
+  Product,
+  ProductImage,
+  ProductVideo,
+} = require("../Model");
+
 const checkProductAccess = (product, user) => {
-  if (user.role === "admin") {
-    return true;
-  }
+  if (user.role === "admin") return true;
 
   if (
     user.role === "supplier" &&
@@ -16,7 +18,7 @@ const checkProductAccess = (product, user) => {
   return false;
 };
 
-// Upload Product Images
+// Upload multiple images
 const uploadProductImages = async (req, res, next) => {
   try {
     const product = await Product.findByPk(req.params.id);
@@ -31,7 +33,7 @@ const uploadProductImages = async (req, res, next) => {
     if (!checkProductAccess(product, req.user)) {
       return res.status(403).json({
         success: false,
-        message: "You cannot upload media for this product",
+        message: "You cannot manage this product",
       });
     }
 
@@ -39,6 +41,17 @@ const uploadProductImages = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Please upload at least one image",
+      });
+    }
+
+    const existingImages = await ProductImage.count({
+      where: { productId: product.id },
+    });
+
+    if (existingImages + req.files.length > 20) {
+      return res.status(400).json({
+        success: false,
+        message: "A product can have a maximum of 20 images",
       });
     }
 
@@ -61,7 +74,7 @@ const uploadProductImages = async (req, res, next) => {
   }
 };
 
-// Upload Product Video
+// Upload multiple videos
 const uploadProductVideo = async (req, res, next) => {
   try {
     const product = await Product.findByPk(req.params.id);
@@ -76,26 +89,41 @@ const uploadProductVideo = async (req, res, next) => {
     if (!checkProductAccess(product, req.user)) {
       return res.status(403).json({
         success: false,
-        message: "You cannot upload media for this product",
+        message: "You cannot manage this product",
       });
     }
 
-    if (!req.file) {
+    if (!req.files || req.files.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Please upload a video",
+        message: "Please upload at least one video",
       });
     }
 
-    const video = await ProductVideo.create({
-      productId: product.id,
-      videoUrl: `/uploads/products/videos/${req.file.filename}`,
+    const existingVideos = await ProductVideo.count({
+      where: { productId: product.id },
     });
+
+    if (existingVideos + req.files.length > 10) {
+      return res.status(400).json({
+        success: false,
+        message: "A product can have a maximum of 10 videos",
+      });
+    }
+
+    const videos = await Promise.all(
+      req.files.map((file) =>
+        ProductVideo.create({
+          productId: product.id,
+          videoUrl: `/uploads/products/videos/${file.filename}`,
+        })
+      )
+    );
 
     return res.status(201).json({
       success: true,
-      message: "Product video uploaded successfully",
-      data: video,
+      message: "Product videos uploaded successfully",
+      data: videos,
     });
   } catch (error) {
     next(error);
@@ -106,4 +134,3 @@ module.exports = {
   uploadProductImages,
   uploadProductVideo,
 };
-
