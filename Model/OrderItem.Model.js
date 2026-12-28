@@ -58,4 +58,3 @@ const OrderItem = sequelize.define(
 );
 
 module.exports = OrderItem;
-

@@ -24,6 +24,7 @@ const UserRoutes = require("./User.Routes");
 const VariantRoutes = require("./Variant.Routes");
 const WishlistRoutes = require("./Wishlist.Routes");
 const adminRoutes = require("./Admin.Routes");
+const StoreContentRoutes = require("./StoreContent.Routes");
 const supplierRoutes = require("./Supplier.Routes")
 // Connect Routes
 router.use("/addresses", AddressRoutes);
@@ -48,5 +49,6 @@ router.use("/users", UserRoutes);
 router.use("/variants", VariantRoutes);
 router.use("/wishlists", WishlistRoutes);
 router.use("/admin", adminRoutes);
+router.use("/store-content", StoreContentRoutes);
 router.use("/supplier", supplierRoutes);
 module.exports = router;

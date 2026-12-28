@@ -1,7 +1,17 @@
 const express = require("express");
 const router = express.Router();
 
-const { getAll,getOne,create,update,remove } = require("../Controller/Address.Controller");
+const {
+  getAll,
+  getOne,
+  create,
+  update,
+  remove,
+} = require("../Controller/Address.Controller");
+
+const Authenticate = require("../Middleware/Authenticate");
+
+router.use(Authenticate);
 
 router.get("/", getAll);
 router.get("/:id", getOne);

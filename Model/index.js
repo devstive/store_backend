@@ -20,7 +20,7 @@ const Review = require("./Review.Model");
 const Return = require("./Return.Model");
 const Notification = require("./Notification.Model");
 const PasswordResetOTP = require("./PasswordResetOTP.Model");
-
+const StoreContent = require("./StoreContent.Model");
 // ================================
 // USER RELATIONS
 // ================================
@@ -380,5 +380,6 @@ module.exports = {
   Return,
   Notification,
   PasswordResetOTP,
+  StoreContent,
 };
 
