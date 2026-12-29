@@ -1,8 +1,15 @@
+
 const { User, PasswordResetOTP } = require("../Model");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { sendEmail } = require("../Config/email");
+const { OAuth2Client } = require("google-auth-library");
+
+// GOOGLE CLIENT
+const googleClient = new OAuth2Client(
+  process.env.GOOGLE_CLIENT_ID
+);
 
 // JWT SECRET
 const getJwtSecret = () => {
@@ -95,7 +102,6 @@ const register = async (req, res, next) => {
         role: user.role,
       },
     });
-
   } catch (error) {
     next(error);
   }
@@ -187,7 +193,160 @@ const login = async (req, res, next) => {
         role: user.role,
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
 
+// GOOGLE LOGIN
+const googleLogin = async (req, res, next) => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential || typeof credential !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Google credential is required",
+      });
+    }
+
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(500).json({
+        success: false,
+        message: "Google login is not configured",
+      });
+    }
+
+    // Verify Google ID token
+    let payload;
+
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+
+      payload = ticket.getPayload();
+    } catch (googleError) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired Google credential",
+      });
+    }
+
+    if (
+      !payload ||
+      !payload.sub ||
+      !payload.email ||
+      payload.email_verified !== true
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Google account email is not verified",
+      });
+    }
+
+    const googleId = payload.sub;
+    const normalizedEmail = payload.email.trim().toLowerCase();
+
+    // First search by Google ID
+    let user = await User.findOne({
+      where: { googleId },
+    });
+
+    if (user && user.email.toLowerCase() !== normalizedEmail) {
+      return res.status(401).json({
+        success: false,
+        message: "Google account email does not match",
+      });
+    }
+
+    // Search existing account by email
+    if (!user) {
+      user = await User.findOne({
+        where: { email: normalizedEmail },
+      });
+
+      if (user) {
+        // Do not overwrite another Google account link
+        if (user.googleId && user.googleId !== googleId) {
+          return res.status(409).json({
+            success: false,
+            message: "This account is linked to another Google account",
+          });
+        }
+
+        // Link verified Google account
+        if (!user.googleId) {
+          await user.update({
+            googleId,
+          });
+        }
+      } else {
+        // Create new customer account
+        const randomPassword = crypto.randomBytes(32).toString("hex");
+
+        const hashedPassword = await bcrypt.hash(
+          randomPassword,
+          12
+        );
+
+        user = await User.create({
+          fullName: (
+            payload.name || normalizedEmail.split("@")[0]
+          ).slice(0, 100),
+          email: normalizedEmail,
+          googleId,
+          password: hashedPassword,
+          role: "customer",
+          status: "active",
+          isActive: true,
+        });
+      }
+    }
+
+    // Account status check
+    if (user.status !== "active" || user.isActive !== true) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is blocked or inactive",
+      });
+    }
+
+    // Supplier approval check
+    if (
+      user.role === "supplier" &&
+      user.supplierStatus !== "approved"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Your supplier account is not approved yet",
+      });
+    }
+
+    // Generate application JWT
+    const token = jwt.sign(
+      {
+        id: user.id,
+        role: user.role,
+      },
+      getJwtSecret(),
+      {
+        expiresIn: process.env.JWT_EXPIRES_IN || "1d",
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Google login successful",
+      token,
+      data: {
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+      },
+    });
   } catch (error) {
     next(error);
   }
@@ -211,7 +370,6 @@ const forgotPassword = async (req, res, next) => {
       where: { email: normalizedEmail },
     });
 
-    // Do not reveal whether an account exists
     if (!user) {
       return res.status(200).json({
         success: true,
@@ -225,7 +383,6 @@ const forgotPassword = async (req, res, next) => {
 
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
 
-    // Invalidate previous OTPs
     await PasswordResetOTP.destroy({
       where: {
         userId: user.id,
@@ -263,7 +420,6 @@ const forgotPassword = async (req, res, next) => {
       success: true,
       message: "OTP sent successfully to your email.",
     });
-
   } catch (error) {
     next(error);
   }
@@ -322,7 +478,6 @@ const verifyOTP = async (req, res, next) => {
       });
     }
 
-    // Count every verification attempt
     await otpRecord.increment("attempts");
 
     const submittedHash = hashOTP(otp);
@@ -341,7 +496,6 @@ const verifyOTP = async (req, res, next) => {
       });
     }
 
-    // Short-lived reset token
     const resetToken = jwt.sign(
       {
         userId: user.id,
@@ -359,7 +513,6 @@ const verifyOTP = async (req, res, next) => {
       message: "OTP verified successfully",
       resetToken,
     });
-
   } catch (error) {
     next(error);
   }
@@ -442,7 +595,6 @@ const resetPassword = async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
-    // Update password and consume OTP
     await otpRecord.update({
       usedAt: new Date(),
     });
@@ -455,19 +607,17 @@ const resetPassword = async (req, res, next) => {
       success: true,
       message: "Password reset successfully. Please login with your new password.",
     });
-
   } catch (error) {
     next(error);
   }
 };
 
+// EXPORTS
 module.exports = {
   register,
   login,
+  googleLogin,
   forgotPassword,
   verifyOTP,
   resetPassword,
 };
-
-
-

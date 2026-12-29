@@ -23,6 +23,13 @@ const User = sequelize.define(
         isEmail: true,
       },
     },
+    
+    googleId: {
+  type: DataTypes.STRING,
+  allowNull: true,
+  unique: true,
+  field: "google_id",
+},
 
     password: {
       type: DataTypes.STRING,
