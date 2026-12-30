@@ -88,6 +88,7 @@ console.log("TOKEN START:", token.substring(0, 15));
 
     // Attach authenticated user
     req.user = user;
+    console.log("AUTHENTICATED USER:", user.id, user.role);
 
     return next();
 

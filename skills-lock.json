@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "jwt-decode": {
+      "commit": "edca959b83f0024d52896ded3ce77aadcb8c7d2b",
+      "computedHash": "655ab0f7c9eb28bb5d3c736f08e9128696b5f39d5e291dca47e61ce1655cbaf9",
+      "skillPath": "jwt-decode/SKILL.md",
+      "source": "jsonwebtoken/jwt-skills",
+      "sourceType": "github"
+    },
+    "jwt-encode": {
+      "commit": "edca959b83f0024d52896ded3ce77aadcb8c7d2b",
+      "computedHash": "518be5d959eba4942cc554e4a4b62c88715ce4d7fdafd6181ed735f13c9d68ca",
+      "skillPath": "jwt-encode/SKILL.md",
+      "source": "jsonwebtoken/jwt-skills",
+      "sourceType": "github"
+    },
+    "jwt-validate": {
+      "commit": "edca959b83f0024d52896ded3ce77aadcb8c7d2b",
+      "computedHash": "ce099917709261e36a8fdd07413cebfbe22fcadf639f40c3556009b3b2facb5f",
+      "skillPath": "jwt-validate/SKILL.md",
+      "source": "jsonwebtoken/jwt-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

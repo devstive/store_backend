@@ -1,12 +1,20 @@
 const express = require("express");
 const router = express.Router();
 
-const {getAll,getOne,create,update,remove} = require("../Controller/Cart.Controller");
+const {
+  getMyCart,
+  clearCart,
+} = require("../Controller/Cart.Controller");
 
-router.get("/", getAll);
-router.get("/:id", getOne);
-router.post("/", create);
-router.put("/:id", update);
-router.delete("/:id", remove);
+const authenticate = require("../Middleware/Authenticate");
+
+// All cart routes require login
+router.use(authenticate);
+
+// Get logged-in customer's cart
+router.get("/", getMyCart);
+
+// Clear logged-in customer's cart
+router.delete("/clear", clearCart);
 
 module.exports = router;
